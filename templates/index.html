@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Policy Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>School Policy Assistant</h1>
+            <p>Ask questions about attendance, grading, and conduct policies</p>
+        </header>
+        
+        <main>
+            <form id="query-form">
+                <div class="input-group">
+                    <input type="text" id="question-input" 
+                           placeholder="e.g. What's the attendance target?" required>
+                    <button type="submit">Search</button>
+                </div>
+            </form>
+            
+            <div id="result-container">
+                <div class="answer-card hidden" id="answer-card">
+                    <h2>Answer</h2>
+                    <div id="answer-content"></div>
+                    <div id="source-info" class="source-info"></div>
+                </div>
+                
+                <div id="error-message" class="error hidden"></div>
+            </div>
+            
+            <div class="sample-questions">
+                <h3>Try asking:</h3>
+                <ul>
+                    <li>What is the penalty for unauthorized absence?</li>
+                    <li>Can students use mobile phones during class?</li>
+                    <li>How are grades calculated?</li>
+                </ul>
+            </div>
+        </main>
+        
+        <footer>
+            <p>Developed by: Mithun Kumar</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('query-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Clear previous results
+            document.getElementById('answer-card').classList.add('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+            
+            // Get question
+            const question = document.getElementById('question-input').value.trim();
+            if (!question) return;
+            
+            try {
+                // Fetch answer
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                
+                const data = await response.json();
+                
+                if (response.status !== 200) {
+                    showError(data.error || 'An error occurred');
+                    return;
+                }
+                
+                // Display results
+                document.getElementById('answer-content').textContent = data.answer;
+                
+                if (data.doc_id) {
+                    document.getElementById('source-info').textContent = `Source: ${data.doc_id}`;
+                    document.getElementById('source-info').classList.remove('hidden');
+                } else {
+                    document.getElementById('source-info').classList.add('hidden');
+                }
+                
+                document.getElementById('answer-card').classList.remove('hidden');
+                document.getElementById('question-input').value = '';
+                
+            } catch (error) {
+                showError('Network error. Please try again.');
+            }
+        });
+        
+        function showError(message) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = message;
+            errorEl.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
